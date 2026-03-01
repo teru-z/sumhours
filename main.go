@@ -8,7 +8,23 @@ import (
 	"strconv"
 )
 
-var reHours = regexp.MustCompile(`(\d+(?:\.\d+)?)h\s*$`)
+func makeParseHoursLine(re *regexp.Regexp) func(string) (float64, bool) {
+	return func(line string) (float64, bool) {
+		m := re.FindStringSubmatch(line)
+		if m == nil {
+			return 0, false
+		}
+
+		v, err := strconv.ParseFloat(m[1], 64)
+		if err != nil {
+			return 0, false
+		}
+
+		return v, true
+	}
+}
+
+var parseHoursLine = makeParseHoursLine(regexp.MustCompile(`(\d+(?:\.\d+)?)h\s*$`))
 
 func main() {
 	if len(os.Args) < 2 {
@@ -26,8 +42,7 @@ func main() {
 	var total float64
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
-		if m := reHours.FindStringSubmatch(scanner.Text()); m != nil {
-			v, _ := strconv.ParseFloat(m[1], 64)
+		if v, ok := parseHoursLine(scanner.Text()); ok {
 			total += v
 		}
 	}
